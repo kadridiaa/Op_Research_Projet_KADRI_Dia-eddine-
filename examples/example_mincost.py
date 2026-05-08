@@ -1,0 +1,1 @@
+# Exemple affectation avec coûts
