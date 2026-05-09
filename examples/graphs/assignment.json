@@ -1,0 +1,27 @@
+{
+  "name": "Assignment with costs — course example",
+  "source": "s",
+  "sink": "t",
+  "edges": [
+    {"from": "s",     "to": "Peter", "cap": 1, "cost": 0},
+    {"from": "s",     "to": "Paul",  "cap": 1, "cost": 0},
+    {"from": "s",     "to": "Mary",  "cap": 1, "cost": 0},
+    {"from": "s",     "to": "John",  "cap": 1, "cost": 0},
+    {"from": "s",     "to": "Bob",   "cap": 1, "cost": 0},
+    {"from": "Peter", "to": "M",     "cap": 1, "cost": 1},
+    {"from": "Peter", "to": "D",     "cap": 1, "cost": 4},
+    {"from": "Paul",  "to": "D",     "cap": 1, "cost": 1},
+    {"from": "Paul",  "to": "N",     "cap": 1, "cost": 3},
+    {"from": "Mary",  "to": "M",     "cap": 1, "cost": 4},
+    {"from": "Mary",  "to": "B",     "cap": 1, "cost": 1},
+    {"from": "John",  "to": "N",     "cap": 1, "cost": 3},
+    {"from": "John",  "to": "O",     "cap": 1, "cost": 1},
+    {"from": "Bob",   "to": "B",     "cap": 1, "cost": 1},
+    {"from": "Bob",   "to": "O",     "cap": 1, "cost": 1},
+    {"from": "M",     "to": "t",     "cap": 1, "cost": 0},
+    {"from": "D",     "to": "t",     "cap": 1, "cost": 0},
+    {"from": "N",     "to": "t",     "cap": 1, "cost": 0},
+    {"from": "B",     "to": "t",     "cap": 1, "cost": 0},
+    {"from": "O",     "to": "t",     "cap": 1, "cost": 0}
+  ]
+}

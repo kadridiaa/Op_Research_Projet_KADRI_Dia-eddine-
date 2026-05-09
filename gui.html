@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Flow Algorithms — Op Research</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #0f1117; color: #e2e8f0; min-height: 100vh; }
+
+  header { background: #1a1d2e; border-bottom: 1px solid #2d3148; padding: 18px 32px; display: flex; align-items: center; gap: 16px; }
+  header h1 { font-size: 1.2rem; font-weight: 600; color: #a78bfa; }
+  header span { font-size: 0.8rem; color: #64748b; }
+
+  .layout { display: grid; grid-template-columns: 340px 1fr; height: calc(100vh - 57px); }
+
+  /* ── LEFT PANEL ── */
+  .panel { background: #13151f; border-right: 1px solid #2d3148; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+
+  .section-title { font-size: 0.7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #64748b; margin-bottom: 6px; }
+
+  /* algo selector */
+  .algo-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .algo-tab { padding: 6px 12px; border-radius: 6px; border: 1px solid #2d3148; background: #1a1d2e; color: #94a3b8; font-size: 0.78rem; cursor: pointer; transition: all .15s; }
+  .algo-tab:hover { border-color: #a78bfa; color: #a78bfa; }
+  .algo-tab.active { background: #a78bfa22; border-color: #a78bfa; color: #a78bfa; font-weight: 600; }
+
+  /* presets */
+  .preset-grid { display: flex; flex-direction: column; gap: 6px; }
+  .preset-btn { padding: 8px 12px; border-radius: 6px; border: 1px solid #2d3148; background: #1a1d2e; color: #cbd5e1; font-size: 0.78rem; cursor: pointer; text-align: left; transition: all .15s; }
+  .preset-btn:hover { border-color: #38bdf8; color: #38bdf8; }
+
+  /* arc editor */
+  .arc-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+  .arc-row { display: grid; grid-template-columns: 1fr 1fr 60px 60px 60px 28px; gap: 4px; align-items: center; }
+  .arc-row input { background: #1a1d2e; border: 1px solid #2d3148; border-radius: 4px; color: #e2e8f0; padding: 5px 7px; font-size: 0.75rem; width: 100%; }
+  .arc-row input:focus { outline: none; border-color: #a78bfa; }
+  .arc-row input::placeholder { color: #475569; }
+  .arc-header { display: grid; grid-template-columns: 1fr 1fr 60px 60px 60px 28px; gap: 4px; }
+  .arc-header span { font-size: 0.65rem; color: #475569; text-align: center; }
+  .arc-header span:first-child, .arc-header span:nth-child(2) { text-align: left; }
+  .del-btn { background: #7f1d1d33; border: 1px solid #7f1d1d; color: #f87171; border-radius: 4px; cursor: pointer; font-size: 0.8rem; padding: 3px 6px; }
+  .del-btn:hover { background: #7f1d1d66; }
+  .add-btn { padding: 7px; border-radius: 6px; border: 1px dashed #2d3148; background: transparent; color: #64748b; font-size: 0.78rem; cursor: pointer; transition: all .15s; }
+  .add-btn:hover { border-color: #a78bfa; color: #a78bfa; }
+
+  .source-sink { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .field label { font-size: 0.7rem; color: #64748b; display: block; margin-bottom: 4px; }
+  .field input { width: 100%; background: #1a1d2e; border: 1px solid #2d3148; border-radius: 6px; color: #e2e8f0; padding: 7px 10px; font-size: 0.82rem; }
+  .field input:focus { outline: none; border-color: #a78bfa; }
+
+  .run-btn { padding: 11px; border-radius: 8px; border: none; background: linear-gradient(135deg, #7c3aed, #a78bfa); color: #fff; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: opacity .15s; }
+  .run-btn:hover { opacity: .88; }
+  .run-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* ── RIGHT PANEL ── */
+  .main { display: flex; flex-direction: column; overflow: hidden; }
+  .tabs-bar { display: flex; gap: 2px; background: #13151f; border-bottom: 1px solid #2d3148; padding: 0 20px; }
+  .tab { padding: 11px 18px; font-size: 0.8rem; color: #64748b; cursor: pointer; border-bottom: 2px solid transparent; transition: all .15s; }
+  .tab:hover { color: #cbd5e1; }
+  .tab.active { color: #a78bfa; border-bottom-color: #a78bfa; }
+
+  .view { display: none; flex: 1; overflow: auto; padding: 24px; }
+  .view.active { display: block; }
+
+  /* graph canvas */
+  #graphCanvas { width: 100%; height: 380px; background: #1a1d2e; border-radius: 10px; border: 1px solid #2d3148; display: block; }
+
+  /* results */
+  .result-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .stat-card { background: #1a1d2e; border: 1px solid #2d3148; border-radius: 8px; padding: 14px 16px; }
+  .stat-card .val { font-size: 1.6rem; font-weight: 700; color: #a78bfa; }
+  .stat-card .lbl { font-size: 0.72rem; color: #64748b; margin-top: 2px; }
+
+  .flow-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  .flow-table th { background: #1a1d2e; color: #64748b; font-weight: 600; text-align: left; padding: 8px 12px; border-bottom: 1px solid #2d3148; }
+  .flow-table td { padding: 7px 12px; border-bottom: 1px solid #1e2130; color: #cbd5e1; }
+  .flow-table tr:hover td { background: #1a1d2e55; }
+  .flow-bar { height: 6px; background: #2d3148; border-radius: 3px; margin-top: 4px; }
+  .flow-bar-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, #7c3aed, #38bdf8); }
+
+  .cut-box { background: #1a1d2e; border: 1px solid #f59e0b44; border-radius: 8px; padding: 14px 16px; margin-top: 16px; }
+  .cut-box h3 { font-size: 0.75rem; color: #f59e0b; margin-bottom: 10px; letter-spacing: .05em; text-transform: uppercase; }
+  .cut-arc { display: inline-block; background: #f59e0b22; border: 1px solid #f59e0b55; border-radius: 4px; padding: 3px 10px; font-size: 0.8rem; color: #fbbf24; margin: 3px; }
+  .sides { display: flex; gap: 12px; margin-top: 10px; }
+  .side-box { flex: 1; background: #0f1117; border-radius: 6px; padding: 10px; }
+  .side-box h4 { font-size: 0.7rem; color: #64748b; margin-bottom: 6px; }
+  .node-pill { display: inline-block; background: #2d3148; border-radius: 4px; padding: 2px 8px; font-size: 0.75rem; color: #94a3b8; margin: 2px; }
+
+  .neg-box { background: #1a1d2e; border-radius: 8px; padding: 20px; }
+  .found-yes { color: #f87171; font-size: 1rem; font-weight: 600; margin-bottom: 10px; }
+  .found-no  { color: #4ade80; font-size: 1rem; font-weight: 600; }
+  .cycle-path { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .cycle-node { background: #7f1d1d33; border: 1px solid #f8717166; border-radius: 6px; padding: 4px 12px; font-size: 0.85rem; color: #fca5a5; }
+  .cycle-arrow { color: #f87171; font-size: 1rem; }
+
+  .method-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 8px; }
+  .method-card { background: #1a1d2e; border: 1px solid #2d3148; border-radius: 8px; padding: 14px; }
+  .method-card h3 { font-size: 0.75rem; color: #38bdf8; margin-bottom: 10px; text-transform: uppercase; letter-spacing: .05em; }
+
+  .log { background: #0a0c14; border-radius: 8px; padding: 16px; font-family: 'Consolas', monospace; font-size: 0.78rem; color: #4ade80; white-space: pre-wrap; max-height: 400px; overflow-y: auto; border: 1px solid #2d3148; }
+
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 600; }
+  .badge-ok  { background: #14532d44; color: #4ade80; border: 1px solid #4ade8044; }
+  .badge-err { background: #7f1d1d44; color: #f87171; border: 1px solid #f8717144; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚡ Flow Algorithms</h1>
+  <span>Ford-Fulkerson · Min Cost Flow · Negative Cycle Detection</span>
+</header>
+
+<div class="layout">
+
+  <!-- LEFT: controls -->
+  <div class="panel">
+
+    <div>
+      <div class="section-title">Algorithm</div>
+      <div class="algo-tabs">
+        <button class="algo-tab active" onclick="setAlgo('ff',this)">Max Flow</button>
+        <button class="algo-tab" onclick="setAlgo('mcf',this)">Min Cost Flow</button>
+        <button class="algo-tab" onclick="setAlgo('neg',this)">Neg. Cycle</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">Presets</div>
+      <div class="preset-grid">
+        <button class="preset-btn" onclick="loadPreset('classic')">📊 Classic 6-node (Max Flow)</button>
+        <button class="preset-btn" onclick="loadPreset('assignment')">👥 Assignment with costs</button>
+        <button class="preset-btn" onclick="loadPreset('negcosts')">➖ Negative arc costs</button>
+        <button class="preset-btn" onclick="loadPreset('negcycle')">🔴 Graph with negative cycle</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">Source / Sink</div>
+      <div class="source-sink">
+        <div class="field"><label>Source</label><input id="sourceNode" value="s"></div>
+        <div class="field"><label>Sink</label><input id="sinkNode" value="t"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">Arcs</div>
+      <div class="arc-header">
+        <span>From</span><span>To</span>
+        <span>Cap</span><span>Cost</span><span>Lower</span><span></span>
+      </div>
+      <div class="arc-list" id="arcList"></div>
+      <button class="add-btn" onclick="addArcRow()" style="margin-top:6px;width:100%">+ Add arc</button>
+    </div>
+
+    <button class="run-btn" id="runBtn" onclick="runAlgo()">▶ Run Algorithm</button>
+  </div>
+
+  <!-- RIGHT: output -->
+  <div class="main">
+    <div class="tabs-bar">
+      <div class="tab active" onclick="switchTab('graph',this)">Graph</div>
+      <div class="tab" onclick="switchTab('results',this)">Results</div>
+      <div class="tab" onclick="switchTab('log',this)">Log</div>
+    </div>
+
+    <div class="view active" id="view-graph">
+      <canvas id="graphCanvas"></canvas>
+      <p style="font-size:.75rem;color:#475569;margin-top:10px;text-align:center">
+        Arc thickness = capacity &nbsp;·&nbsp; Blue = flow path &nbsp;·&nbsp; Orange = min cut &nbsp;·&nbsp; Red = negative cycle
+      </p>
+    </div>
+
+    <div class="view" id="view-results">
+      <div id="resultsContent"><p style="color:#475569;margin-top:40px;text-align:center">Run an algorithm to see results.</p></div>
+    </div>
+
+    <div class="view" id="view-log">
+      <div class="log" id="logBox">Ready. Load a preset or define your graph, then click Run.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── State ──────────────────────────────────────────────────────────
+let currentAlgo = 'ff';
+let lastResult  = null;
+let logLines    = [];
+
+function log(msg) {
+  logLines.push(msg);
+  document.getElementById('logBox').textContent = logLines.join('\n');
+}
+function logClear() {
+  logLines = [];
+  document.getElementById('logBox').textContent = '';
+}
+
+// ─── Presets ────────────────────────────────────────────────────────
+const PRESETS = {
+  classic: {
+    source: 's', sink: 't', algo: 'ff',
+    arcs: [
+      {f:'s',t:'1',cap:10,cost:0,lower:0},
+      {f:'s',t:'2',cap:10,cost:0,lower:0},
+      {f:'1',t:'3',cap:10,cost:0,lower:0},
+      {f:'2',t:'4',cap:10,cost:0,lower:0},
+      {f:'1',t:'2',cap:4, cost:0,lower:0},
+      {f:'3',t:'4',cap:8, cost:0,lower:0},
+      {f:'3',t:'t',cap:10,cost:0,lower:0},
+      {f:'4',t:'t',cap:10,cost:0,lower:0},
+    ]
+  },
+  assignment: {
+    source: 's', sink: 't', algo: 'mcf',
+    arcs: [
+      {f:'s',t:'Peter',cap:1,cost:0,lower:0},
+      {f:'s',t:'Paul', cap:1,cost:0,lower:0},
+      {f:'s',t:'Mary', cap:1,cost:0,lower:0},
+      {f:'Peter',t:'M',cap:1,cost:1,lower:0},
+      {f:'Peter',t:'D',cap:1,cost:4,lower:0},
+      {f:'Paul', t:'D',cap:1,cost:1,lower:0},
+      {f:'Paul', t:'N',cap:1,cost:3,lower:0},
+      {f:'Mary', t:'M',cap:1,cost:4,lower:0},
+      {f:'Mary', t:'B',cap:1,cost:1,lower:0},
+      {f:'M',t:'t',cap:1,cost:0,lower:0},
+      {f:'D',t:'t',cap:1,cost:0,lower:0},
+      {f:'N',t:'t',cap:1,cost:0,lower:0},
+      {f:'B',t:'t',cap:1,cost:0,lower:0},
+    ]
+  },
+  negcosts: {
+    source: 's', sink: 't', algo: 'mcf',
+    arcs: [
+      {f:'s',t:'a',cap:10,cost:-2,lower:0},
+      {f:'s',t:'b',cap:10,cost:3, lower:0},
+      {f:'a',t:'t',cap:10,cost:4, lower:0},
+      {f:'b',t:'t',cap:10,cost:1, lower:0},
+      {f:'a',t:'b',cap:5, cost:2, lower:0},
+    ]
+  },
+  negcycle: {
+    source: 'A', sink: 'D', algo: 'neg',
+    arcs: [
+      {f:'A',t:'B',cap:10,cost:1, lower:0},
+      {f:'B',t:'C',cap:10,cost:-4,lower:0},
+      {f:'C',t:'A',cap:10,cost:2, lower:0},
+      {f:'A',t:'D',cap:10,cost:5, lower:0},
+    ]
+  },
+};
+
+function loadPreset(name) {
+  const p = PRESETS[name];
+  document.getElementById('sourceNode').value = p.source;
+  document.getElementById('sinkNode').value   = p.sink;
+  setAlgo(p.algo, document.querySelector(`.algo-tab[onclick="setAlgo('${p.algo}',this)"]`));
+  const list = document.getElementById('arcList');
+  list.innerHTML = '';
+  p.arcs.forEach(a => addArcRow(a.f, a.t, a.cap, a.cost, a.lower));
+  drawGraph(buildGraph(getArcs()));
+}
+
+function setAlgo(a, el) {
+  currentAlgo = a;
+  document.querySelectorAll('.algo-tab').forEach(b => b.classList.remove('active'));
+  if (el) el.classList.add('active');
+}
+
+// ─── Arc editor ─────────────────────────────────────────────────────
+function addArcRow(f='', t='', cap=10, cost=0, lower=0) {
+  const row = document.createElement('div');
+  row.className = 'arc-row';
+  row.innerHTML = `
+    <input placeholder="from" value="${f}">
+    <input placeholder="to"   value="${t}">
+    <input type="number" placeholder="cap"   value="${cap}"   min="0">
+    <input type="number" placeholder="cost"  value="${cost}">
+    <input type="number" placeholder="lower" value="${lower}" min="0">
+    <button class="del-btn" onclick="this.parentElement.remove();drawGraph(buildGraph(getArcs()))">✕</button>
+  `;
+  row.querySelectorAll('input').forEach(i =>
+    i.addEventListener('input', () => drawGraph(buildGraph(getArcs())))
+  );
+  document.getElementById('arcList').appendChild(row);
+}
+
+function getArcs() {
+  const rows = document.querySelectorAll('.arc-row');
+  const arcs = [];
+  rows.forEach(r => {
+    const [f,t,cap,cost,lower] = [...r.querySelectorAll('input')].map(i => i.value);
+    if (f && t && cap !== '') arcs.push({f, t, cap:+cap, cost:+cost, lower:+lower});
+  });
+  return arcs;
+}
+
+// ─── Graph data structure (JS port of graph.py) ──────────────────────
+class Arc {
+  constructor(to, cap, cost, revIdx, isReal) {
+    this.to = to; this.cap = cap; this.cost = cost;
+    this.revIdx = revIdx; this.isReal = isReal;
+  }
+}
+
+function buildGraph(arcDefs) {
+  const nodeMap = {};
+  const nodeNames = [];
+  function nodeId(name) {
+    if (!(name in nodeMap)) { nodeMap[name] = nodeNames.length; nodeNames.push(name); }
+    return nodeMap[name];
+  }
+  const adj = [];
+  function ensureNode(id) { while (adj.length <= id) adj.push([]); }
+
+  arcDefs.forEach(({f, t, cap, cost, lower}) => {
+    const u = nodeId(f), v = nodeId(t);
+    ensureNode(u); ensureNode(v);
+    const fi = adj[u].length, bi = adj[v].length;
+    adj[u].push(new Arc(v, cap - lower, cost,  bi, true));
+    adj[v].push(new Arc(u, lower,      -cost,  fi, false));
+  });
+
+  return { adj, nodeNames, n: nodeNames.length,
+    name: n => nodeNames[n] || String(n) };
+}
+
+function cloneGraph(g) {
+  return {
+    n: g.n,
+    nodeNames: [...g.nodeNames],
+    name: g.name,
+    adj: g.adj.map(list => list.map(a => new Arc(a.to, a.cap, a.cost, a.revIdx, a.isReal)))
+  };
+}
+
+// ─── Ford-Fulkerson ──────────────────────────────────────────────────
+function bfs(g, s, t) {
+  const visited = new Array(g.n).fill(false);
+  const prev    = new Array(g.n).fill(null);
+  visited[s] = true;
+  const q = [s];
+  while (q.length) {
+    const u = q.shift();
+    if (u === t) return prev;
+    g.adj[u].forEach((arc, k) => {
+      if (!visited[arc.to] && arc.cap > 0) {
+        visited[arc.to] = true;
+        prev[arc.to] = [u, k];
+        q.push(arc.to);
+      }
+    });
+  }
+  return null;
+}
+
+function reconstructPath(prev, s, t) {
+  const path = [];
+  let node = t;
+  while (prev[node]) {
+    const [u, k] = prev[node];
+    path.push([u, k]);
+    node = u;
+  }
+  return path.reverse();
+}
+
+function augment(g, path, delta) {
+  if (delta == null) delta = Math.min(...path.map(([u,k]) => g.adj[u][k].cap));
+  path.forEach(([u, k]) => {
+    const arc = g.adj[u][k];
+    g.adj[u][k].cap     -= delta;
+    g.adj[arc.to][arc.revIdx].cap += delta;
+  });
+  return delta;
+}
+
+function reachable(g, s) {
+  const vis = new Set([s]);
+  const q = [s];
+  while (q.length) {
+    const u = q.shift();
+    g.adj[u].forEach(arc => {
+      if (!vis.has(arc.to) && arc.cap > 0) { vis.add(arc.to); q.push(arc.to); }
+    });
+  }
+  return vis;
+}
+
+function fordFulkerson(g, s, t) {
+  const origArcs = [];
+  g.adj.forEach((list, u) => list.forEach((arc, k) => { if (arc.isReal) origArcs.push([u,k]); }));
+
+  let maxFlow = 0, iters = 0;
+  const paths = [];
+
+  while (true) {
+    const prev = bfs(g, s, t);
+    if (!prev) break;
+    const path = reconstructPath(prev, s, t);
+    const delta = augment(g, path);
+    maxFlow += delta; iters++;
+    paths.push({ path: path.map(([u,k]) => g.name(u)), delta });
+  }
+
+  const flowOnArcs = {};
+  origArcs.forEach(([u,k]) => {
+    const arc = g.adj[u][k];
+    const f   = g.adj[arc.to][arc.revIdx].cap;
+    if (f > 0) flowOnArcs[`${g.name(u)},${g.name(arc.to)}`] = { flow: f, cap: f + arc.cap };
+  });
+
+  const S = reachable(g, s);
+  const T = new Set([...Array(g.n).keys()].filter(v => !S.has(v)));
+  const minCut = [];
+  S.forEach(u => {
+    g.adj[u].forEach((arc, k) => {
+      if (T.has(arc.to) && arc.isReal) {
+        const rev = g.adj[arc.to][arc.revIdx];
+        minCut.push({ u: g.name(u), v: g.name(arc.to), cap: arc.cap + rev.cap });
+      }
+    });
+  });
+
+  return { maxFlow, iters, flowOnArcs, minCut,
+    S: [...S].map(v => g.name(v)), T: [...T].map(v => g.name(v)), paths };
+}
+
+// ─── Bellman-Ford shortest path ─────────────────────────────────────
+function bellmanFord(g, s) {
+  const INF  = Infinity;
+  const dist = new Array(g.n).fill(INF);
+  const prev = new Array(g.n).fill(null);
+  dist[s] = 0;
+
+  for (let iter = 0; iter < g.n - 1; iter++) {
+    let updated = false;
+    for (let u = 0; u < g.n; u++) {
+      if (dist[u] === INF) continue;
+      g.adj[u].forEach((arc, k) => {
+        if (arc.cap > 0 && dist[u] + arc.cost < dist[arc.to]) {
+          dist[arc.to] = dist[u] + arc.cost;
+          prev[arc.to] = [u, k];
+          updated = true;
+        }
+      });
+    }
+    if (!updated) break;
+  }
+  return { dist, prev };
+}
+
+// ─── Negative cycle detection ────────────────────────────────────────
+function detectNegCycle(g) {
+  const dist = new Array(g.n).fill(0);
+  const prev = new Array(g.n).fill(null);
+  let lastRelaxed = -1;
+
+  for (let iter = 0; iter < g.n; iter++) {
+    lastRelaxed = -1;
+    for (let u = 0; u < g.n; u++) {
+      g.adj[u].forEach((arc, k) => {
+        if (arc.cap > 0 && dist[u] + arc.cost < dist[arc.to]) {
+          dist[arc.to] = dist[u] + arc.cost;
+          prev[arc.to] = [u, k];
+          lastRelaxed = arc.to;
+        }
+      });
+    }
+  }
+
+  if (lastRelaxed === -1) return { found: false, cycle: [] };
+
+  let v = lastRelaxed;
+  for (let i = 0; i < g.n; i++) v = prev[v][0];
+
+  const cycle = [];
+  let node = v;
+  do {
+    cycle.push(node);
+    node = prev[node][0];
+  } while (node !== v);
+  cycle.reverse();
+
+  return { found: true, cycle: cycle.map(n => g.name(n)) };
+}
+
+// ─── Dijkstra with potentials ────────────────────────────────────────
+function dijkstra(g, s, potential) {
+  const INF  = Infinity;
+  const dist = new Array(g.n).fill(INF);
+  const prev = new Array(g.n).fill(null);
+  const vis  = new Array(g.n).fill(false);
+  dist[s] = 0;
+
+  for (let iter = 0; iter < g.n; iter++) {
+    let u = -1;
+    for (let v = 0; v < g.n; v++)
+      if (!vis[v] && dist[v] < INF && (u === -1 || dist[v] < dist[u])) u = v;
+    if (u === -1) break;
+    vis[u] = true;
+    g.adj[u].forEach((arc, k) => {
+      if (arc.cap > 0) {
+        const rd = arc.cost + potential[u] - potential[arc.to];
+        if (dist[u] + rd < dist[arc.to]) {
+          dist[arc.to] = dist[u] + rd;
+          prev[arc.to] = [u, k];
+        }
+      }
+    });
+  }
+  return { dist, prev };
+}
+
+function minCostFlow(g, s, t) {
+  const INF = Infinity;
+  const origArcs = [];
+  g.adj.forEach((list, u) => list.forEach((arc, k) => { if (arc.isReal) origArcs.push([u,k]); }));
+
+  // BF result
+  const gBF = cloneGraph(g);
+  let totalFlowBF = 0, totalCostBF = 0, itersBF = 0;
+  while (true) {
+    const { dist, prev } = bellmanFord(gBF, s);
+    if (dist[t] === INF) break;
+    const path = reconstructPath(prev, s, t);
+    if (!path.length) break;
+    const delta = augment(gBF, path);
+    totalFlowBF += delta;
+    totalCostBF += delta * dist[t];
+    itersBF++;
+  }
+  const flowsBF = {};
+  origArcs.forEach(([u,k]) => {
+    const arc = gBF.adj[u][k];
+    const f   = gBF.adj[arc.to][arc.revIdx].cap;
+    if (f > 0) flowsBF[`${g.name(u)},${g.name(arc.to)}`] = { flow: f, cap: f + arc.cap };
+  });
+
+  // Dijkstra result
+  const gDJ = cloneGraph(g);
+  let potential = (() => {
+    const { dist } = bellmanFord(gDJ, s);
+    return dist.map(d => d === Infinity ? 0 : d);
+  })();
+  let totalFlowDJ = 0, totalCostDJ = 0, itersDJ = 0;
+  while (true) {
+    const { dist, prev } = dijkstra(gDJ, s, potential);
+    if (dist[t] === INF) break;
+    const path = reconstructPath(prev, s, t);
+    if (!path.length) break;
+    const delta = augment(gDJ, path);
+    const trueCost = dist[t] + potential[t] - potential[s];
+    totalFlowDJ += delta;
+    totalCostDJ += delta * trueCost;
+    itersDJ++;
+    for (let v = 0; v < gDJ.n; v++)
+      if (dist[v] < INF) potential[v] += dist[v];
+  }
+  const flowsDJ = {};
+  origArcs.forEach(([u,k]) => {
+    const arc = gDJ.adj[u][k];
+    const f   = gDJ.adj[arc.to][arc.revIdx].cap;
+    if (f > 0) flowsDJ[`${g.name(u)},${g.name(arc.to)}`] = { flow: f, cap: f + arc.cap };
+  });
+
+  return {
+    bf: { flow: totalFlowBF, cost: totalCostBF, iters: itersBF, flows: flowsBF },
+    dj: { flow: totalFlowDJ, cost: totalCostDJ, iters: itersDJ, flows: flowsDJ },
+  };
+}
+
+// ─── Main runner ─────────────────────────────────────────────────────
+function runAlgo() {
+  logClear();
+  const arcs   = getArcs();
+  const source = document.getElementById('sourceNode').value.trim();
+  const sink   = document.getElementById('sinkNode').value.trim();
+
+  if (!arcs.length) { log('No arcs defined.'); return; }
+
+  const g = buildGraph(arcs);
+  const s = g.nodeNames.indexOf(source);
+  const t = g.nodeNames.indexOf(sink);
+
+  log(`Algorithm : ${currentAlgo.toUpperCase()}`);
+  log(`Source    : ${source}  Sink: ${sink}`);
+  log(`Nodes     : ${g.nodeNames.join(', ')}`);
+  log(`Arcs      : ${arcs.length}\n`);
+
+  let result = {};
+
+  if (currentAlgo === 'ff') {
+    const gc = cloneGraph(g);
+    result = fordFulkerson(gc, s, t);
+    result.type = 'ff';
+    log(`Max flow  : ${result.maxFlow}`);
+    log(`Iterations: ${result.iters}`);
+    log(`\nFlow on arcs:`);
+    Object.entries(result.flowOnArcs).forEach(([k,v]) =>
+      log(`  ${k.replace(',', ' → ')}  flow=${v.flow}/${v.cap}`));
+    log(`\nMin cut arcs: ${result.minCut.map(c => `${c.u}→${c.v}`).join(', ')}`);
+    log(`S side: {${result.S.join(', ')}}`);
+    log(`T side: {${result.T.join(', ')}}`);
+    drawGraph(g, result);
+    renderFFResults(result);
+
+  } else if (currentAlgo === 'mcf') {
+    result = minCostFlow(g, s, t);
+    result.type = 'mcf';
+    log(`[Bellman-Ford]`);
+    log(`  Total flow: ${result.bf.flow}   Total cost: ${result.bf.cost}   Iterations: ${result.bf.iters}`);
+    log(`  Flow on arcs:`);
+    Object.entries(result.bf.flows).forEach(([k,v]) =>
+      log(`    ${k.replace(',', ' → ')}  flow=${v.flow}/${v.cap}`));
+    log(`\n[Dijkstra + potentials]`);
+    log(`  Total flow: ${result.dj.flow}   Total cost: ${result.dj.cost}   Iterations: ${result.dj.iters}`);
+    const agree = result.bf.cost === result.dj.cost && result.bf.flow === result.dj.flow;
+    log(`\n${agree ? '✓ Both methods agree' : '✗ Methods disagree'}`);
+    drawGraph(g, result);
+    renderMCFResults(result);
+
+  } else {
+    const gc = cloneGraph(g);
+    result = detectNegCycle(gc);
+    result.type = 'neg';
+    log(result.found
+      ? `Negative cycle FOUND:\n  ${result.cycle.join(' → ')} → ${result.cycle[0]}`
+      : 'No negative cycle detected ✓');
+    drawGraph(g, result);
+    renderNegResults(result);
+  }
+
+  lastResult = result;
+  switchTab('results', document.querySelector('.tab'));
+}
+
+// ─── Canvas drawing ──────────────────────────────────────────────────
+function drawGraph(g, result) {
+  const canvas = document.getElementById('graphCanvas');
+  const ctx    = canvas.getContext('2d');
+  canvas.width  = canvas.offsetWidth;
+  canvas.height = canvas.offsetHeight;
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  if (!g || !g.n) return;
+
+  // Layout nodes in a circle
+  const pos = {};
+  const cx = W / 2, cy = H / 2, r = Math.min(W, H) * 0.35;
+  g.nodeNames.forEach((name, i) => {
+    const angle = (2 * Math.PI * i / g.n) - Math.PI / 2;
+    pos[i] = { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle), name };
+  });
+
+  // Determine highlighted arcs
+  const flowArcs  = new Set();
+  const cutArcs   = new Set();
+  const cycleArcs = new Set();
+
+  if (result) {
+    if (result.type === 'ff') {
+      Object.keys(result.flowOnArcs).forEach(k => flowArcs.add(k));
+      result.minCut.forEach(c => cutArcs.add(`${c.u},${c.v}`));
+    } else if (result.type === 'mcf') {
+      Object.keys(result.bf.flows).forEach(k => flowArcs.add(k));
+    } else if (result.type === 'neg' && result.found) {
+      for (let i = 0; i < result.cycle.length; i++) {
+        const a = result.cycle[i], b = result.cycle[(i+1) % result.cycle.length];
+        cycleArcs.add(`${a},${b}`);
+      }
+    }
+  }
+
+  // Draw arcs
+  g.adj.forEach((list, u) => {
+    list.forEach(arc => {
+      if (!arc.isReal) return;
+      const v    = arc.to;
+      const key  = `${g.name(u)},${g.name(v)}`;
+      const revC = g.adj[v][arc.revIdx].cap;
+      const origCap = arc.cap + revC;
+
+      const isCut   = cutArcs.has(key);
+      const isFlow  = flowArcs.has(key);
+      const isCycle = cycleArcs.has(key);
+
+      let color = '#2d3148';
+      if (isCycle) color = '#f87171';
+      else if (isCut)  color = '#f59e0b';
+      else if (isFlow) color = '#38bdf8';
+
+      const lw = isCut || isCycle ? 2.5 : isFlow ? 2 : 1;
+      drawArrow(ctx, pos[u], pos[v], color, lw, origCap, g.n);
+
+      // Label
+      const mx = (pos[u].x + pos[v].x) / 2;
+      const my = (pos[u].y + pos[v].y) / 2;
+      const dx = pos[v].x - pos[u].x, dy = pos[v].y - pos[u].y;
+      const nx = -dy / Math.hypot(dx, dy) * 12;
+      const ny =  dx / Math.hypot(dx, dy) * 12;
+
+      let label = `${origCap}`;
+      if (arc.cost !== 0) label += ` (c=${arc.cost > 0 ? '+' : ''}${arc.cost})`;
+      if (isFlow && result) {
+        const fd = result.type === 'ff'  ? result.flowOnArcs[key]
+                 : result.type === 'mcf' ? result.bf.flows[key]
+                 : null;
+        if (fd) label = `${fd.flow}/${fd.cap}`;
+      }
+
+      ctx.font = '11px Segoe UI';
+      ctx.fillStyle = isCut ? '#fbbf24' : isCycle ? '#fca5a5' : isFlow ? '#7dd3fc' : '#64748b';
+      ctx.fillText(label, mx + nx, my + ny);
+    });
+  });
+
+  // Draw nodes
+  Object.entries(pos).forEach(([i, p]) => {
+    const name = g.name(+i);
+    const inCycle = result?.type === 'neg' && result.found && result.cycle.includes(name);
+    const inS = result?.type === 'ff' && result.S?.includes(name);
+    const inT = result?.type === 'ff' && result.T?.includes(name);
+
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 20, 0, Math.PI * 2);
+    ctx.fillStyle = inCycle ? '#7f1d1d' : inS ? '#1e3a5f' : inT ? '#1a2e1a' : '#1e2235';
+    ctx.fill();
+    ctx.strokeStyle = inCycle ? '#f87171' : inS ? '#38bdf8' : inT ? '#4ade80' : '#4b5280';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = 'bold 12px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(name, p.x, p.y);
+  });
+}
+
+function drawArrow(ctx, from, to, color, lw, cap, n) {
+  const dx = to.x - from.x, dy = to.y - from.y;
+  const dist = Math.hypot(dx, dy);
+  const nx = dx / dist, ny = dy / dist;
+  const r  = 20;
+
+  const sx = from.x + nx * r, sy = from.y + ny * r;
+  const ex = to.x   - nx * r, ey = to.y   - ny * r;
+
+  // Slight curve to avoid overlap with reverse arc
+  const perpX = -ny * 12, perpY = nx * 12;
+  const cpx = (sx + ex) / 2 + perpX, cpy = (sy + ey) / 2 + perpY;
+
+  ctx.beginPath();
+  ctx.moveTo(sx, sy);
+  ctx.quadraticCurveTo(cpx, cpy, ex, ey);
+  ctx.strokeStyle = color;
+  ctx.lineWidth   = lw;
+  ctx.stroke();
+
+  // Arrowhead
+  const angle = Math.atan2(ey - cpy, ex - cpx);
+  ctx.beginPath();
+  ctx.moveTo(ex, ey);
+  ctx.lineTo(ex - 9 * Math.cos(angle - 0.4), ey - 9 * Math.sin(angle - 0.4));
+  ctx.lineTo(ex - 9 * Math.cos(angle + 0.4), ey - 9 * Math.sin(angle + 0.4));
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+// ─── Result renderers ────────────────────────────────────────────────
+function renderFFResults(r) {
+  const maxCap = Math.max(...Object.values(r.flowOnArcs).map(v => v.cap), 1);
+  let rows = Object.entries(r.flowOnArcs).map(([k, v]) => {
+    const [u, v2] = k.split(',');
+    const pct = Math.round((v.flow / v.cap) * 100);
+    return `<tr>
+      <td>${u} → ${v2}</td>
+      <td>${v.flow} / ${v.cap}</td>
+      <td>${pct}%</td>
+      <td><div class="flow-bar"><div class="flow-bar-fill" style="width:${pct}%"></div></div></td>
+    </tr>`;
+  }).join('');
+
+  const cutRows = r.minCut.map(c =>
+    `<span class="cut-arc">${c.u} → ${c.v}  (cap ${c.cap})</span>`).join('');
+
+  document.getElementById('resultsContent').innerHTML = `
+    <div class="result-grid">
+      <div class="stat-card"><div class="val">${r.maxFlow}</div><div class="lbl">Max Flow Value</div></div>
+      <div class="stat-card"><div class="val">${r.iters}</div><div class="lbl">Augmenting Paths</div></div>
+      <div class="stat-card"><div class="val">${r.minCut.length}</div><div class="lbl">Min Cut Arcs</div></div>
+    </div>
+    <table class="flow-table">
+      <thead><tr><th>Arc</th><th>Flow / Cap</th><th>Usage</th><th style="width:120px">Bar</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="cut-box">
+      <h3>Min Cut  <span class="badge badge-ok">capacity = ${r.maxFlow}</span></h3>
+      ${cutRows}
+      <div class="sides">
+        <div class="side-box"><h4>S side (source)</h4>${r.S.map(n=>`<span class="node-pill">${n}</span>`).join('')}</div>
+        <div class="side-box"><h4>T side (sink)</h4>${r.T.map(n=>`<span class="node-pill">${n}</span>`).join('')}</div>
+      </div>
+    </div>`;
+}
+
+function renderMCFResults(r) {
+  const agree = r.bf.cost === r.dj.cost;
+  function flowRows(flows) {
+    return Object.entries(flows).map(([k, v]) => {
+      const [u, v2] = k.split(',');
+      const pct = Math.round((v.flow / v.cap) * 100);
+      return `<tr><td>${u} → ${v2}</td><td>${v.flow}/${v.cap}</td>
+        <td><div class="flow-bar"><div class="flow-bar-fill" style="width:${pct}%"></div></div></td></tr>`;
+    }).join('');
+  }
+
+  document.getElementById('resultsContent').innerHTML = `
+    <div class="result-grid">
+      <div class="stat-card"><div class="val">${r.bf.flow}</div><div class="lbl">Total Flow</div></div>
+      <div class="stat-card"><div class="val">${r.bf.cost}</div><div class="lbl">Minimum Cost</div></div>
+      <div class="stat-card"><div class="val"><span class="badge ${agree?'badge-ok':'badge-err'}">${agree?'✓ Agree':'✗ Differ'}</span></div><div class="lbl">Methods comparison</div></div>
+    </div>
+    <div class="method-compare">
+      <div class="method-card">
+        <h3>Bellman-Ford &nbsp;<span style="color:#64748b;font-size:.7rem;font-weight:400">${r.bf.iters} iterations</span></h3>
+        <table class="flow-table"><thead><tr><th>Arc</th><th>Flow/Cap</th><th>Bar</th></tr></thead>
+        <tbody>${flowRows(r.bf.flows)}</tbody></table>
+      </div>
+      <div class="method-card">
+        <h3>Dijkstra + Potentials &nbsp;<span style="color:#64748b;font-size:.7rem;font-weight:400">${r.dj.iters} iterations</span></h3>
+        <table class="flow-table"><thead><tr><th>Arc</th><th>Flow/Cap</th><th>Bar</th></tr></thead>
+        <tbody>${flowRows(r.dj.flows)}</tbody></table>
+      </div>
+    </div>`;
+}
+
+function renderNegResults(r) {
+  document.getElementById('resultsContent').innerHTML = r.found ? `
+    <div class="neg-box">
+      <div class="found-yes">⚠ Negative cycle detected</div>
+      <p style="color:#94a3b8;font-size:.82rem;margin-bottom:14px">
+        A negative cycle means the min cost flow has no optimal solution — cost can be decreased indefinitely.
+      </p>
+      <div class="cycle-path">
+        ${r.cycle.map(n => `<span class="cycle-node">${n}</span><span class="cycle-arrow">→</span>`).join('')}
+        <span class="cycle-node">${r.cycle[0]}</span>
+      </div>
+    </div>` : `
+    <div class="neg-box">
+      <div class="found-no">✓ No negative cycle detected</div>
+      <p style="color:#94a3b8;font-size:.82rem;margin-top:10px">
+        The residual graph contains no negative cycle. The current flow is optimal.
+      </p>
+    </div>`;
+}
+
+// ─── Tab switching ───────────────────────────────────────────────────
+function switchTab(name, el) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  document.querySelectorAll('.tab').forEach(t => {
+    if (t.textContent.toLowerCase().startsWith(name)) t.classList.add('active');
+  });
+  if (name === 'graph' && lastResult) {
+    const g = buildGraph(getArcs());
+    drawGraph(g, lastResult);
+  }
+}
+
+// ─── Init ────────────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  loadPreset('classic');
+  window.addEventListener('resize', () => {
+    const g = buildGraph(getArcs());
+    drawGraph(g, lastResult);
+  });
+});
+</script>
+</body>
+</html>
